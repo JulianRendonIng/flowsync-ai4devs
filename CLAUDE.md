@@ -35,6 +35,10 @@ Para consultar el esquema real hay un servidor MCP `dbhub` (DBHub 1.4.0 de Byteb
 
 La suite apunta a `db-test` por `backend/.env.test`, que AdonisJS carga solo con `NODE_ENV=test` y que pisa a `.env`. Como `db-test` es efímera, tras un `db-down` hay que volver a migrarla (`make migrate`).
 
+### Observabilidad (desde la raíz)
+
+El backend está instrumentado con OpenTelemetry por `@adonisjs/otel` (`backend/config/otel.ts`, `backend/otel.ts` importado el primero en `bin/server.ts`, middleware en `start/kernel.ts`). `make otel-up` levanta `grafana/otel-lgtm` (servicio `otel` de `compose.yaml`, solo loopback, sin volumen): Grafana en http://localhost:3000 (admin/admin), OTLP en 4317/4318. El destino solo exporta si `OTEL_EXPORTER_OTLP_ENDPOINT` está definida (en `.env.example` sí; en CI y en la imagen no). En `NODE_ENV=test` el SDK no arranca. Las trazas no llevan el correo del usuario: el `userContext` de la config solo pasa su id. El SLO de `/api/v1/tasks` está en `docs/slo/api.md`.
+
 ### Backend (`cd backend`)
 
 ```bash

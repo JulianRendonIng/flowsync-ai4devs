@@ -14,7 +14,7 @@ BACKEND  := backend
 FRONTEND := frontend
 
 .DEFAULT_GOAL := help
-.PHONY: test-unit test-e2e ui test-ui test-web hooks help setup start install env db-up db-down migrate seed db-readonly copia-produccion test image image-run image-stop ci-lint clean
+.PHONY: test-unit test-e2e ui test-ui test-web hooks help setup start install env db-up db-down migrate seed db-readonly copia-produccion otel-up otel-down test image image-run image-stop ci-lint clean
 
 # La ayuda se genera a partir de los comentarios `## ...` de cada target, para
 # que no haya un segundo listado que mantener a mano y que pueda divergir.
@@ -70,6 +70,17 @@ env:
 db-up: ## Levanta las bases de desarrollo (54410) y de pruebas (54411)
 	@echo "🐘 Levantando PostgreSQL (db y db-test)..."
 	@docker compose up -d --wait db db-test
+
+# Destino local de OpenTelemetry (servicio `otel` de compose.yaml). Aparte de
+# db-up a propósito: las bases no lo necesitan y la imagen pesa.
+otel-up: ## Levanta grafana/otel-lgtm: Grafana en :3000, OTLP en :4317/:4318
+	@echo "🔭 Levantando grafana/otel-lgtm..."
+	@docker compose up -d --wait otel
+	@echo "   Grafana: http://localhost:3000 (admin/admin). Trazas en Explore > Tempo."
+
+otel-down: ## Para grafana/otel-lgtm (pierde lo guardado: no tiene volumen)
+	@docker compose stop otel
+	@docker compose rm -f otel
 
 # Sin `-v`: el volumen de desarrollo se conserva. La de pruebas es tmpfs y se vacía sola.
 db-down: ## Para las bases (la de desarrollo conserva sus datos)
