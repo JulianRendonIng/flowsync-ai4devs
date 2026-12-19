@@ -19,7 +19,7 @@ Todas las rutas bajo el prefijo `/api/v1/tasks`, tal como están hoy en `backend
 | GET | `/api/v1/tasks/:id/comments` |
 | POST | `/api/v1/tasks/:id/comments` |
 
-Una ruta nueva bajo `/api/v1/tasks` entra en el SLO sin tocar este documento: la consulta filtra por el prefijo.
+Una ruta nueva bajo `/api/v1/tasks/` entra en el SLO sin tocar este documento: la consulta filtra por `/api/v1/tasks` y lo que cuelga de `/api/v1/tasks/`, no por cualquier ruta que empiece por esas letras.
 
 ## Indicador (SLI)
 
@@ -33,7 +33,7 @@ buena  = http.response.status_code < 500  Y  duración < 500 ms
 
 - **Cuenta como buena** cualquier respuesta 2xx, 3xx o 4xx que salga a tiempo. Un 401 sin token, un 404 de una tarea que no existe o un 422 de validación son la API funcionando bien: el error es de quien llama.
 - **Cuenta como mala** un 5xx, aunque sea rápido, y cualquier respuesta que tarde 500 ms o más, aunque sea un 200.
-- Una petición que no llega a contestarse (el proceso se cae a mitad) no deja span completo y no entra en el denominador. Es un hueco conocido del SLI medido en el servidor.
+- Una petición que no llega a contestarse (el proceso caído, colgado o sin arrancar) no deja span ni métrica y no entra en el denominador: **una caída total no gasta presupuesto**. Es el hueco del SLI medido en el servidor. Cerrarlo pide una sonda externa contra `/api/v1/tasks` cuyas respuestas fallidas cuenten como malas; queda pendiente.
 
 ### De dónde sale
 
@@ -52,7 +52,7 @@ Peticiones totales en la ventana:
 
 ```promql
 sum(increase(http_server_request_duration_seconds_count{
-  service_name="flowsync-backend", http_route=~"/api/v1/tasks.*"
+  service_name="flowsync-backend", http_route=~"/api/v1/tasks(/.*)?"
 }[28d]))
 ```
 
@@ -60,7 +60,7 @@ Peticiones buenas (por debajo de 500 ms y sin 5xx):
 
 ```promql
 sum(increase(http_server_request_duration_seconds_bucket{
-  service_name="flowsync-backend", http_route=~"/api/v1/tasks.*",
+  service_name="flowsync-backend", http_route=~"/api/v1/tasks(/.*)?",
   le="0.5", http_response_status_code!~"5.."
 }[28d]))
 ```
@@ -103,5 +103,5 @@ Ejemplos de cómo se gasta:
 
 ## Dónde se mide
 
-- **En desarrollo:** `make otel-up` levanta `grafana/otel-lgtm` (servicio `otel` de `compose.yaml`) y el backend le manda trazas, métricas y logs por OTLP/HTTP a `http://localhost:4318` (`OTEL_EXPORTER_OTLP_ENDPOINT`). Las consultas de arriba se ejecutan en Grafana (http://localhost:3000, *Explore → Prometheus*). Ese contenedor **no tiene volumen** y su tráfico es el de una persona probando: sirve para comprobar que la medida funciona, no para dar por bueno ni por malo el SLO.
-- **En producción:** el SLO solo tiene sentido con tráfico real y un almacén que retenga al menos 28 días. Hoy la imagen de producción no define `OTEL_EXPORTER_OTLP_ENDPOINT` y no exporta a ningún sitio. Elegir ese destino queda pendiente.
+- **En desarrollo:** `make otel-up` levanta `grafana/otel-lgtm` (servicio `otel` de `compose.yaml`) y el backend le manda trazas, métricas y logs por OTLP/HTTP a `http://localhost:4318` (`OTEL_EXPORTER_OTLP_ENDPOINT`). Las consultas de arriba se ejecutan en Grafana (http://localhost:3000, *Explore → Prometheus*). Ese contenedor **no tiene volumen** y su tráfico es el de una persona probando: sirve para comprobar que la medida funciona (con `[1h]` en lugar de `[28d]`), no para dar por bueno ni por malo el SLO. Un `[28d]` ahí solo ve lo que haya desde el último arranque del contenedor, y `increase()` se reinicia con cada reinicio del backend.
+- **En producción:** el SLO solo tiene sentido con tráfico real y un almacén que retenga al menos 28 días. Hoy la imagen de producción no define `OTEL_EXPORTER_OTLP_ENDPOINT` y el SDK no arranca (`enabled` en `backend/config/otel.ts`). Elegir ese destino queda pendiente.

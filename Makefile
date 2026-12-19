@@ -83,7 +83,7 @@ otel-down: ## Para grafana/otel-lgtm (pierde lo guardado: no tiene volumen)
 	@docker compose rm -f otel
 
 # Sin `-v`: el volumen de desarrollo se conserva. La de pruebas es tmpfs y se vacía sola.
-db-down: ## Para las bases (la de desarrollo conserva sus datos)
+db-down: ## Para las bases (la de desarrollo conserva sus datos) y también `otel`
 	@docker compose down
 
 # La de pruebas es efímera: tras un `db-down` está vacía y hay que migrarla otra
@@ -222,6 +222,7 @@ image: ## Construye la imagen de la API (flowsync-api:local)
 #   - HOST=0.0.0.0: con localhost la API solo escucharía dentro del contenedor.
 #   - DB_HOST=host.docker.internal: dentro del contenedor, localhost es el propio
 #     contenedor, no la máquina donde corre `db`.
+#   - OTEL_EXPORTER_OTLP_ENDPOINT: igual que DB_HOST, hacia el `otel` del host.
 #   - APP_URL: Docker no expande el `${HOST}:${PORT}` de .env, y la aplicación
 #     rechaza el valor literal al arrancar.
 # Otro puerto: make image-run IMAGE_PORT=<puerto>
@@ -231,6 +232,7 @@ image-run: ## Arranca la imagen en segundo plano (puerto IMAGE_PORT, por defecto
 		--env-file $(BACKEND)/.env \
 		-e HOST=0.0.0.0 \
 		-e DB_HOST=host.docker.internal \
+		-e OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318 \
 		-e APP_URL=http://localhost:$(IMAGE_PORT) \
 		$(IMAGE_TAG)
 	@sleep 2
