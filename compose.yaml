@@ -53,14 +53,15 @@ services:
   # Destino local de la telemetría del backend (@adonisjs/otel, backend/config/otel.ts):
   # un único contenedor con el OpenTelemetry Collector, Tempo (trazas), Prometheus
   # (métricas), Loki (logs) y Grafana. Se levanta aparte con `make otel-up`: las
-  # bases no lo necesitan y `make db-up` no lo arranca.
+  # bases no lo necesitan y `make db-up` no lo arranca. Solo él, sin tocar las
+  # bases: `docker compose up -d observability`.
   #
   # Sin volumen: lo que guarda se pierde al pararlo. Sirve para ver trazas en
   # desarrollo, no para medir el SLO de 28 días de docs/slo/api.md.
   #
   # Todo en loopback: las trazas llevan rutas, ids de usuario y SQL de la base de
   # desarrollo, y Grafana arranca con admin/admin.
-  otel:
+  observability:
     image: grafana/otel-lgtm:0.44.0
     ports:
       - '127.0.0.1:3000:3000' # Grafana

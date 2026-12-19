@@ -71,19 +71,19 @@ db-up: ## Levanta las bases de desarrollo (54410) y de pruebas (54411)
 	@echo "🐘 Levantando PostgreSQL (db y db-test)..."
 	@docker compose up -d --wait db db-test
 
-# Destino local de OpenTelemetry (servicio `otel` de compose.yaml). Aparte de
+# Destino local de OpenTelemetry (servicio `observability` de compose.yaml). Aparte de
 # db-up a propósito: las bases no lo necesitan y la imagen pesa.
 otel-up: ## Levanta grafana/otel-lgtm: Grafana en :3000, OTLP en :4317/:4318
 	@echo "🔭 Levantando grafana/otel-lgtm..."
-	@docker compose up -d --wait otel
+	@docker compose up -d --wait observability
 	@echo "   Grafana: http://localhost:3000 (admin/admin). Trazas en Explore > Tempo."
 
 otel-down: ## Para grafana/otel-lgtm (pierde lo guardado: no tiene volumen)
-	@docker compose stop otel
-	@docker compose rm -f otel
+	@docker compose stop observability
+	@docker compose rm -f observability
 
 # Sin `-v`: el volumen de desarrollo se conserva. La de pruebas es tmpfs y se vacía sola.
-db-down: ## Para las bases (la de desarrollo conserva sus datos) y también `otel`
+db-down: ## Para las bases (la de desarrollo conserva sus datos) y también `observability`
 	@docker compose down
 
 # La de pruebas es efímera: tras un `db-down` está vacía y hay que migrarla otra
@@ -222,7 +222,7 @@ image: ## Construye la imagen de la API (flowsync-api:local)
 #   - HOST=0.0.0.0: con localhost la API solo escucharía dentro del contenedor.
 #   - DB_HOST=host.docker.internal: dentro del contenedor, localhost es el propio
 #     contenedor, no la máquina donde corre `db`.
-#   - OTEL_EXPORTER_OTLP_ENDPOINT: igual que DB_HOST, hacia el `otel` del host.
+#   - OTEL_EXPORTER_OTLP_ENDPOINT: igual que DB_HOST, hacia el `observability` del host.
 #   - APP_URL: Docker no expande el `${HOST}:${PORT}` de .env, y la aplicación
 #     rechaza el valor literal al arrancar.
 # Otro puerto: make image-run IMAGE_PORT=<puerto>

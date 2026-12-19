@@ -5,7 +5,7 @@ const otlpEndpoint = env.get('OTEL_EXPORTER_OTLP_ENDPOINT')
 
 /**
  * OpenTelemetry (@adonisjs/otel). Trazas, métricas y logs salen por OTLP/HTTP
- * hacia grafana/otel-lgtm, el servicio `otel` de compose.yaml (`make otel-up`),
+ * hacia grafana/otel-lgtm, el servicio `observability` de compose.yaml (`make otel-up`),
  * que los guarda en Tempo, Prometheus y Loki y los enseña en Grafana
  * (http://localhost:3000).
  *
